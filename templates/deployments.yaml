@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: 
+  name: "deploy-{{ .Release.Name }}-wp"
+spec:
+  selector:
+    matchLabels:
+      app: "deploy-{{ .Release.Name }}-wp"
+  replicas: {{ .Values.wp.replicaCount | int }}
+  template:
+    metadata:
+      labels:
+        app: "deploy-{{ .Release.Name }}-wp"
+    spec:
+      containers:
+      - name: "container-{{ .Release.Name }}-wp"
+        image: "{{ .Values.wp.image }}"
+        imagePullPolicy: {{ .Values.wp.imagePullPolicy}}
+        ports:
+        - containerPort: {{ .Values.wp.network.internalPort | int }}
+        env:
+        - name: WORDPRESS_DB_HOST
+          value: "{{ .Values.wp.env.WORDPRESS_DB_HOST }}"
+        - name: WORDPRESS_DB_USER
+          value: "{{ .Values.wp.env.WORDPRESS_DB_USER }}"
+        - name: WORDPRESS_DB_PASSWORD
+          value: "{{ .Values.wp.env.WORDPRESS_DB_PASSWORD }}"
+        - name: WORDPRESS_DB_NAME
+          value: "{{ .Values.wp.env.WORDPRESS_DB_NAME }}"
+        resources:
+          {{- toYaml .Values.wp.resources | nindent 10 }}
+---
+{{- if .Values.mdb.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: 
+  name: "deploy-{{ .Release.Name }}-mdb"
+spec:
+  selector:
+    matchLabels:
+      app: "deploy-{{ .Release.Name }}-mdb"
+  replicas: {{ .Values.mdb.replicaCount | int }}
+  template:
+    metadata:
+      labels:
+        app: "deploy-{{ .Release.Name }}-mdb"
+    spec:
+      containers:
+      - name: "container-{{ .Release.Name }}-mdb"
+        image: "{{ .Values.mdb.image }}"
+        imagePullPolicy: {{ .Values.mdb.imagePullPolicy}}
+        volumeMounts:
+          - name: mdb-data
+            mountPath: /var/lib/mysql
+        ports:
+        - containerPort: {{ .Values.mdb.network.internalPort | int }}
+        env:
+        - name: MARIADB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "dbconfig-{{ .Release.Name }}"
+              key: root_password
+        - name: MARIADB_DATABASE
+          valueFrom:
+            secretKeyRef:
+              name: "dbconfig-{{ .Release.Name }}"
+              key: database
+        - name: MARIADB_USER
+          valueFrom:
+            secretKeyRef:
+              name: "dbconfig-{{ .Release.Name }}"
+              key: user
+        - name: MARIADB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: "dbconfig-{{ .Release.Name }}"
+              key: password
+      volumes:
+      - name: mdb-data
+        persistentVolumeClaim:
+          claimName: "pvc-{{ .Release.Name}}"
+      resources:
+          {{- toYaml .Values.mdb.resources | nindent 10 }}
+{{- end }}
+---
+{{- if .Values.nginx.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: 
+  name: "deploy-{{ .Release.Name }}-nginx"
+spec:
+  selector:
+    matchLabels:
+      app: "deploy-{{ .Release.Name }}-nginx"
+  replicas: {{ .Values.nginx.replicas }}
+  template:
+    metadata:
+      labels:
+        app: "deploy-{{ .Release.Name }}-nginx"
+    spec:
+      containers:
+      - name: "container-{{ .Release.Name }}-nginx"
+        image: "{{ .Values.nginx.image }}"
+        imagePullPolicy: {{ .Values.nginx.imagePullPolicy }}
+        ports:
+        - containerPort: {{ .Values.nginx.network.internalPort | int }}
+        volumeMounts:
+        - name: nginx-config
+          mountPath: /usr/share/nginx/html/index.html
+          subPath: index.html
+        resources:
+          {{- toYaml .Values.nginx.resources | nindent 10 }}
+      volumes:
+      - name: nginx-config
+        configMap:
+          name: "nginx-config-{{ .Release.Name }}"
+{{- end }}

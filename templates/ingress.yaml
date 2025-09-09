@@ -1,0 +1,46 @@
+{{- if .Values.wp.network.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: "ingress-{{ .Release.Name }}-wp"
+  annotations:
+    kubernetes.io/ingress.class: {{ .Values.wp.network.ingress.class }}
+  labels:
+    app.kubernetes.io/name: "deploy-{{ .Release.Name }}-wp"
+spec:
+  rules:
+  - host: {{ .Values.wp.network.ingress.host | default "" }}
+    http:
+      paths:
+      - pathType: {{ .Values.wp.network.ingress.pathType }}
+        path: {{ .Values.wp.network.ingress.path }}
+        backend:
+          service:
+            name: "service-{{ .Release.Name }}-wp"
+            port:
+              number: {{ .Values.wp.network.externalPort }}
+{{- end -}}
+
+{{- if and .Values.nginx.enabled .Values.nginx.network.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: "ingress-{{ .Release.Name }}-nginx"
+  annotations:
+    kubernetes.io/ingress.class: {{ .Values.nginx.network.ingress.class }}
+  labels:
+    app.kubernetes.io/name: "deploy-{{ .Release.Name }}-nginx"
+spec:
+  rules:
+  - host: {{ .Values.nginx.network.ingress.host }}
+    http:
+      paths:
+      - pathType: {{ .Values.nginx.network.ingress.pathType }}
+        path: {{ .Values.nginx.network.ingress.path }}
+        backend:
+          service:
+            name: "service-{{ .Release.Name }}-nginx"
+            port:
+              number: {{ .Values.nginx.network.externalPort }}
+{{- end -}} 

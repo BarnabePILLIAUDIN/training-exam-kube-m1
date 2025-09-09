@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: "pv-{{ .Release.Name}}"
+spec:
+  capacity:
+    storage: {{ .Values.volume.pv.capacity}}
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: {{ .Values.volume.pv.persistentVolumeReclaimPolicy }}
+  storageClassName:  {{ .Values.volume.pv.storageClassName}}
+  hostPath:
+    path: {{ .Values.volume.pv.hostPath}}
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: "pvc-{{ .Release.Name}}"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.volume.pvc.resources.requests.storage}}
+  volumeName: "pv-{{ .Release.Name}}" 

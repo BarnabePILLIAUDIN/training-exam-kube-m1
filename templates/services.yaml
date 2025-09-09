@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "service-{{ .Release.Name }}-wp"
+spec:
+  type: {{ .Values.wp.network.serviceType }}
+  ports:
+  - port: {{ .Values.wp.network.externalPort }}
+    targetPort: {{ .Values.wp.network.internalPort }}
+    protocol: TCP
+    name: "service-{{ .Release.Name }}-wp"
+  selector:
+    app: "deploy-{{ .Release.Name }}-wp"
+
+---
+
+{{- if .Values.mdb.enabled }}
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: "service-{{ .Release.Name }}-mdb"
+spec:
+  type: {{ .Values.mdb.network.serviceType }}
+  ports:
+  - port: {{ .Values.mdb.network.externalPort }}
+    targetPort: {{ .Values.mdb.network.internalPort }}
+    protocol: TCP
+    name: "service-{{ .Release.Name }}-mdb"
+  selector:
+    app: "deploy-{{ .Release.Name }}-mdb"
+
+{{- end }}
+
+{{- if .Values.nginx.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: "service-{{ .Release.Name }}-nginx"
+spec:
+  type: {{ .Values.nginx.network.serviceType }}
+  ports:
+  - port: {{ .Values.nginx.network.externalPort }}
+    targetPort: {{ .Values.nginx.network.internalPort }}
+    protocol: TCP
+    name: "service-{{ .Release.Name }}-nginx"
+  selector:
+    app: "deploy-{{ .Release.Name }}-nginx"
+
+{{- end -}}

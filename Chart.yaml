@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wp-mdb
+description: An helm chart with WordPress and MariaDB
+type: application
+version: 0.1.0
+appVersion: "1.0"

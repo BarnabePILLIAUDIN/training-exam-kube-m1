@@ -1,0 +1,75 @@
+wp:
+  image: wordpress
+  replicaCount: 2
+  imagePullPolicy: IfNotPresent
+  resources:
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+  network:
+    internalPort: 80
+    externalPort: 80
+    serviceType: ClusterIP
+    ingress:
+      enabled: true
+      class: nginx
+      pathType: Prefix
+      path: "/"
+      host: wp.k8s.localhost
+  env:
+    WORDPRESS_DB_HOST: service-wp-mdb-release-mdb.wp-mdb-helm.svc.cluster.local:3306
+    WORDPRESS_DB_USER: wp-mdb-user 
+    WORDPRESS_DB_PASSWORD: wp-mdb-password 
+    WORDPRESS_DB_NAME: wp
+
+mdb:
+  enabled: true
+  image: mariadb
+  imagePullPolicy: IfNotPresent
+  replicaCount: 1
+  resources:
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+  network:
+    internalPort: 3306
+    externalPort: 3306
+    serviceType: ClusterIP
+  config:
+    database: wp
+    user: wp-mdb-user
+    password: wp-mdb-password
+    root_password: wp-mdb-root-password
+
+nginx:
+  enabled: true
+  image: nginx
+  replicas: 1
+  imagePullPolicy: IfNotPresent
+  network:
+    serviceType: ClusterIP
+    internalPort: 80
+    externalPort: 80
+    ingress:
+      enabled: true
+      class: nginx
+      pathType: Prefix
+      path: "/" 
+      host: www.k8s.localhost
+
+volume:
+  pv:
+    capacity: 20Gi
+    hostPath: /mnt/data
+    persistentVolumeReclaimPolicy: Retain
+    storageClassName: local-path
+  pvc:
+    resources:
+      requests:
+        storage: 20Gi
